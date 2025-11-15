@@ -45,11 +45,16 @@
                     <div class="flex justify-between">
                         <dt class="text-muted-foreground">Status:</dt>
                         <dd>
-                            <span class="px-2 py-1 text-xs rounded-full
-                                @if($policy->status === 'active') bg-green-500/20 text-green-400
-                                @elseif($policy->status === 'draft') bg-yellow-500/20 text-yellow-400
-                                @else bg-gray-500/20 text-gray-400 @endif">
-                                {{ ucfirst($policy->status) }}
+                            @php
+                                $statusStyles = [
+                                    'draft' => 'bg-yellow-500/20 text-yellow-500',
+                                    'under_review' => 'bg-amber-500/20 text-amber-500',
+                                    'approved' => 'bg-emerald-500/20 text-emerald-500',
+                                    'published' => 'bg-blue-500/20 text-blue-500',
+                                ];
+                            @endphp
+                            <span class="px-2 py-1 text-xs rounded-full {{ $statusStyles[$policy->status] ?? 'bg-gray-500/20 text-gray-400' }}">
+                                {{ ucwords(str_replace('_', ' ', $policy->status)) }}
                             </span>
                         </dd>
                     </div>
@@ -64,11 +69,19 @@
                 </dl>
             </div>
 
-            <div>
+            <div class="space-y-4">
                 <h2 class="text-lg font-semibold mb-2">Description</h2>
                 <p class="text-sm text-foreground leading-relaxed whitespace-pre-line">
                     {{ $policy->description ?: 'No description provided for this policy.' }}
                 </p>
+
+                @if($policy->document_path)
+                    <a href="{{ route('admin.policies.download', $policy) }}"
+                       class="inline-flex items-center gap-2 text-sm text-accent hover:underline">
+                        <span class="material-symbols-outlined text-base">download</span>
+                        Download evidence document
+                    </a>
+                @endif
             </div>
         </div>
     </div>

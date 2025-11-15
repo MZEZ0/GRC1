@@ -24,22 +24,13 @@
         <input type="text" id="search-title" placeholder="Search control title..."
                class="border border-border bg-input text-foreground rounded-md px-3 py-2 text-sm w-64 focus:ring-2 focus:ring-ring/50">
 
-        {{-- Filter by type --}}
-        <select id="filter-type"
-                class="border border-border bg-input text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50">
-            <option value="">All Types</option>
-            <option value="Preventive">Preventive</option>
-            <option value="Detective">Detective</option>
-            <option value="Corrective">Corrective</option>
-        </select>
-
         {{-- Filter by status --}}
         <select id="filter-status"
                 class="border border-border bg-input text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50">
             <option value="">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
+            <option value="implemented">Implemented</option>
             <option value="under_review">Under Review</option>
+            <option value="inactive">Inactive</option>
         </select>
     </div>
 
@@ -55,13 +46,11 @@
     document.addEventListener('DOMContentLoaded', () => {
         const tableDiv = document.querySelector('#controls-table');
         const titleInput = document.querySelector('#search-title');
-        const typeSelect = document.querySelector('#filter-type');
         const statusSelect = document.querySelector('#filter-status');
 
         function fetchData() {
             const query = new URLSearchParams({
                 'filter[title]': titleInput.value,
-                'filter[type]': typeSelect.value,
                 'filter[status]': statusSelect.value,
             }).toString();
 
@@ -87,7 +76,6 @@
         const debouncedFetch = debounce(fetchData, 300);
 
         titleInput.addEventListener('input', debouncedFetch);
-        typeSelect.addEventListener('change', fetchData);
         statusSelect.addEventListener('change', fetchData);
     });
 </script>

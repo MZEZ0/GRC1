@@ -2,15 +2,33 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AssessmentResult extends Model
 {
-     protected $fillable = [
+    use HasFactory;
+    use SoftDeletes;
+
+    protected $fillable = [
         'assessment_id',
-        'user_id',
-        'score',
-        'status',
-        'remarks',
+        'requirement_id',
+        'result',
+        'comments',
     ];
+
+    protected $casts = [
+        'result' => 'string',
+    ];
+
+    public function assessment()
+    {
+        return $this->belongsTo(Assessments::class, 'assessment_id');
+    }
+
+    public function requirement()
+    {
+        return $this->belongsTo(ComplianceRequirement::class, 'requirement_id');
+    }
 }

@@ -2,65 +2,38 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Audit_logs;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use Illuminate\Http\Request;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class AuditLogsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $logs = QueryBuilder::for(AuditLog::query()->with('user'))
+            ->allowedFilters([
+                AllowedFilter::partial('action'),
+                AllowedFilter::partial('module'),
+                AllowedFilter::exact('user_id'),
+            ])
+            ->allowedSorts(['created_at', 'action', 'module'])
+            ->defaultSort('-created_at')
+            ->paginate(15)
+            ->appends($request->query());
+
+        if ($request->ajax()) {
+            return view('admin.audit-logs.partials.table', compact('logs'))->render();
+        }
+
+        return view('admin.audit-logs.index', compact('logs'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function show(AuditLog $auditLog)
     {
-        //
-    }
+        $auditLog->load('user');
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Audit_logs $audit_logs)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Audit_logs $audit_logs)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Audit_logs $audit_logs)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Audit_logs $audit_logs)
-    {
-        //
+        return view('admin.audit-logs.show', compact('auditLog'));
     }
 }

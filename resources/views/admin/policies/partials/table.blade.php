@@ -15,11 +15,16 @@
                 <td class="px-4 py-3 text-foreground font-medium">{{ $policy->title }}</td>
                 <td class="px-4 py-3">{{ $policy->category }}</td>
                 <td class="px-4 py-3">
-                    <span class="px-2 py-1 text-xs rounded-full
-                        @if($policy->status === 'active') bg-green-500/20 text-green-400
-                        @elseif($policy->status === 'draft') bg-yellow-500/20 text-yellow-400
-                        @else bg-gray-500/20 text-gray-400 @endif">
-                        {{ ucfirst($policy->status) }}
+                    @php
+                        $statusStyles = [
+                            'draft' => 'bg-yellow-500/20 text-yellow-500',
+                            'under_review' => 'bg-amber-500/20 text-amber-500',
+                            'approved' => 'bg-emerald-500/20 text-emerald-500',
+                            'published' => 'bg-blue-500/20 text-blue-500',
+                        ];
+                    @endphp
+                    <span class="px-2 py-1 text-xs rounded-full {{ $statusStyles[$policy->status] ?? 'bg-gray-500/20 text-gray-400' }}">
+                        {{ ucwords(str_replace('_', ' ', $policy->status)) }}
                     </span>
                 </td>
                 <td class="px-4 py-3">{{ $policy->created_at->diffForHumans() }}</td>

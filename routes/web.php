@@ -19,6 +19,8 @@ use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\RiskControlsController;
 use App\Http\Controllers\Admin\CyberRiskController;
+use App\Http\Controllers\Admin\GapAnalysisController;
+use App\Http\Controllers\Admin\AuditLogsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -44,14 +46,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| 🧑‍💼 Admin Routes — Protected by Spatie Role Middleware
+| 🧑‍💼 Admin & Auditor Routes — Protected by Role Middleware
 |--------------------------------------------------------------------------
 |
-| Only users with the "Admin" role (via Spatie) can access these.
-| Example: $user->assignRole('Admin');
+| Admins can manage all resources. Auditors are limited to read-only
+| operations via the RestrictAuditorMutations middleware.
 |
 */
-Route::middleware(['auth', 'verified', 'role:Admin'])
+Route::middleware(['auth', 'verified', 'role:Admin|Auditor', 'restrict.auditor.mutations'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -60,6 +62,8 @@ Route::middleware(['auth', 'verified', 'role:Admin'])
         // === Core GRC Modules ===
         Route::resource('users', UserController::class);
         Route::resource('policies', PoliciesController::class);
+        Route::get('policies/{policy}/download', [PoliciesController::class, 'download'])
+            ->name('policies.download');
         Route::resource('risks', RisksController::class);
         Route::resource('controls', ControlsController::class);
         Route::resource('mitigations', MitigationsController::class);
@@ -70,11 +74,14 @@ Route::middleware(['auth', 'verified', 'role:Admin'])
         Route::resource('risk-controls', RiskControlsController::class);
         Route::resource('roles', RolesController::class);
         Route::resource('cyberrisks', CyberRiskController::class);
+        Route::resource('audit-logs', AuditLogsController::class)->only(['index', 'show']);
+
         // === Analytics & Settings ===
         Route::resource('analytics', AnalyticsController::class)->only(['index']);
+        Route::get('gap-analysis', GapAnalysisController::class)->name('gap-analysis.index');
 
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-        Route::put('/settings/update', [SettingsController::class, 'update'])->name('settings.update');    
+        Route::put('/settings/update', [SettingsController::class, 'update'])->name('settings.update');
 });
 
 /*

@@ -11,11 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('control_compliance_controls', function (Blueprint $table) {
-             $table->id();
-    $table->foreignId('control_id')->constrained('controls')->onDelete('cascade');
-    $table->foreignId('compliance_control_id')->constrained('compliance_controls')->onDelete('cascade');
-    $table->timestamps();
+        Schema::create('compliance_evidence', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('requirement_id')->constrained('compliance_requirements')->cascadeOnDelete();
+            $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('document_name');
+            $table->string('document_path');
+            $table->text('description')->nullable();
+            $table->timestamps();
         });
     }
 
@@ -24,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('control_compliance_controls');
+        Schema::dropIfExists('compliance_evidence');
     }
 };

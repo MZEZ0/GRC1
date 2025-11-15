@@ -3,27 +3,35 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\ComplianceRequirement;
 use App\Models\Controls;
-use App\Models\Risks; // ✅ correct import
-use Spatie\QueryBuilder\QueryBuilder;
+use App\Models\Policies;
+use App\Models\Risks;
+use App\Services\AuditLogger;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class ControlsController extends Controller
 {
+    public function __construct(private readonly AuditLogger $auditLogger)
+    {
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        $controls = QueryBuilder::for(Controls::query())
+        $controls = QueryBuilder::for(Controls::query()->with(['policy', 'owner', 'risks', 'requirements']))
             ->allowedFilters([
                 AllowedFilter::partial('title'),
-                AllowedFilter::exact('type'),
                 AllowedFilter::exact('status'),
             ])
             ->allowedSorts(['title', 'status', 'created_at'])
-            ->defaultSort('-created_at')
+            ->defaultSort('title')
             ->paginate(10)
             ->appends($request->query());
 
@@ -39,9 +47,11 @@ class ControlsController extends Controller
      */
     public function create()
     {
-        // ✅ Load all risks for the dropdown
+        $policies = Policies::select('id', 'title')->orderBy('title')->get();
+        $requirements = ComplianceRequirement::select('id', 'title')->orderBy('title')->get();
         $risks = Risks::select('id', 'title')->orderBy('title')->get();
-        return view('admin.controls.create', compact('risks'));
+
+        return view('admin.controls.create', compact('policies', 'requirements', 'risks'));
     }
 
     /**
@@ -50,17 +60,42 @@ class ControlsController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'type' => 'required|string|max:100',
-            'risk_id' => 'nullable|exists:risks,id',
-            'status' => 'required|in:active,inactive,under_review',
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'policy_id' => ['nullable', 'exists:policies,id'],
+            'status' => ['required', Rule::in(['implemented', 'inactive', 'under_review'])],
+            'requirement_ids' => ['nullable', 'array'],
+            'requirement_ids.*' => ['exists:compliance_requirements,id'],
+            'risk_ids' => ['nullable', 'array'],
+            'risk_ids.*' => ['exists:risks,id'],
         ]);
 
-        Control::create($validated);
+        $control = Controls::create([
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'policy_id' => $validated['policy_id'] ?? null,
+            'status' => $validated['status'],
+            'owner_id' => Auth::id(),
+        ]);
 
-        return redirect()
-            ->route('admin.controls.index')
+        if (! empty($validated['requirement_ids'])) {
+            $syncData = collect($validated['requirement_ids'])
+                ->mapWithKeys(fn ($id) => [$id => ['coverage' => 'in_progress']])
+                ->toArray();
+            $control->requirements()->sync($syncData);
+        }
+
+        if (! empty($validated['risk_ids'])) {
+            $control->risks()->sync($validated['risk_ids']);
+        }
+
+        $this->auditLogger->log('created', 'Controls', [
+            'control_id' => $control->id,
+            'title' => $control->title,
+            'status' => $control->status,
+        ]);
+
+        return redirect()->route('admin.controls.show', $control)
             ->with('success', 'Control created successfully.');
     }
 
@@ -69,6 +104,8 @@ class ControlsController extends Controller
      */
     public function show(Controls $control)
     {
+        $control->load(['requirements.framework', 'risks', 'policy']);
+
         return view('admin.controls.show', compact('control'));
     }
 
@@ -77,8 +114,12 @@ class ControlsController extends Controller
      */
     public function edit(Controls $control)
     {
-        $risks = Risk::select('id', 'title')->orderBy('title')->get();
-        return view('admin.controls.edit', compact('control', 'risks'));
+        $policies = Policies::select('id', 'title')->orderBy('title')->get();
+        $requirements = ComplianceRequirement::select('id', 'title')->orderBy('title')->get();
+        $risks = Risks::select('id', 'title')->orderBy('title')->get();
+        $control->load(['requirements', 'risks']);
+
+        return view('admin.controls.edit', compact('control', 'policies', 'requirements', 'risks'));
     }
 
     /**
@@ -87,17 +128,37 @@ class ControlsController extends Controller
     public function update(Request $request, Controls $control)
     {
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'type' => 'required|string|max:100',
-            'risk_id' => 'nullable|exists:risks,id',
-            'status' => 'required|in:active,inactive,under_review',
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'policy_id' => ['nullable', 'exists:policies,id'],
+            'status' => ['required', Rule::in(['implemented', 'inactive', 'under_review'])],
+            'requirement_ids' => ['nullable', 'array'],
+            'requirement_ids.*' => ['exists:compliance_requirements,id'],
+            'risk_ids' => ['nullable', 'array'],
+            'risk_ids.*' => ['exists:risks,id'],
         ]);
 
-        $control->update($validated);
+        $control->update([
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'policy_id' => $validated['policy_id'] ?? null,
+            'status' => $validated['status'],
+        ]);
 
-        return redirect()
-            ->route('admin.controls.show', $control)
+        $requirementSync = collect($validated['requirement_ids'] ?? [])
+            ->mapWithKeys(fn ($id) => [$id => ['coverage' => 'in_progress']])
+            ->toArray();
+
+        $control->requirements()->sync($requirementSync);
+        $control->risks()->sync($validated['risk_ids'] ?? []);
+
+        $this->auditLogger->log('updated', 'Controls', [
+            'control_id' => $control->id,
+            'title' => $control->title,
+            'status' => $control->status,
+        ]);
+
+        return redirect()->route('admin.controls.show', $control)
             ->with('success', 'Control updated successfully.');
     }
 
@@ -106,10 +167,16 @@ class ControlsController extends Controller
      */
     public function destroy(Controls $control)
     {
+        $control->requirements()->detach();
+        $control->risks()->detach();
         $control->delete();
 
-        return redirect()
-            ->route('admin.controls.index')
+        $this->auditLogger->log('deleted', 'Controls', [
+            'control_id' => $control->id,
+            'title' => $control->title,
+        ]);
+
+        return redirect()->route('admin.controls.index')
             ->with('success', 'Control deleted successfully.');
     }
 }
