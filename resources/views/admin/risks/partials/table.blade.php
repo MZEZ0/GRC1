@@ -4,10 +4,12 @@
         <table class="min-w-full text-sm text-left">
             <thead class="bg-muted/40 border-b border-border/60 text-foreground uppercase text-xs font-semibold tracking-wider">
                 <tr>
-                    <th scope="col" class="px-4 py-3">Title</th>
+                    <th scope="col" class="px-4 py-3">Risk</th>
                     <th scope="col" class="px-4 py-3">Category</th>
                     <th scope="col" class="px-4 py-3">Severity</th>
+                    <th scope="col" class="px-4 py-3">Score</th>
                     <th scope="col" class="px-4 py-3">Status</th>
+                    <th scope="col" class="px-4 py-3">Due</th>
                     <th scope="col" class="px-4 py-3">Created</th>
                     <th scope="col" class="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -17,7 +19,10 @@
                     <tr class="hover:bg-muted/30 transition">
                         {{-- Title --}}
                         <td class="px-4 py-3 font-medium text-foreground">
-                            {{ $risk->title }}
+                            <div class="flex flex-col">
+                                <span>{{ $risk->title }}</span>
+                                <span class="text-xs text-muted-foreground">{{ $risk->risk_code }}</span>
+                            </div>
                         </td>
 
                         {{-- Category --}}
@@ -27,29 +32,46 @@
 
                         {{-- Severity --}}
                         <td class="px-4 py-3">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium
-                                @if($risk->severity === 'High') bg-red-500/20 text-red-400
-                                @elseif($risk->severity === 'Medium') bg-yellow-500/20 text-yellow-400
-                                @elseif($risk->severity === 'Low') bg-emerald-500/20 text-emerald-400
-                                @else bg-muted/50 text-muted-foreground @endif">
+                            @php
+                                $severityClasses = [
+                                    'low' => 'bg-emerald-500/20 text-emerald-400',
+                                    'medium' => 'bg-yellow-500/20 text-yellow-400',
+                                    'high' => 'bg-orange-500/20 text-orange-400',
+                                    'critical' => 'bg-red-500/20 text-red-400',
+                                ];
+                            @endphp
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium {{ $severityClasses[$risk->severity] ?? 'bg-muted/50 text-muted-foreground' }}">
                                 {{ ucfirst($risk->severity) }}
                             </span>
                         </td>
 
+                        {{-- Score --}}
+                        <td class="px-4 py-3 text-foreground">
+                            {{ $risk->risk_score }}
+                        </td>
+
                         {{-- Status --}}
                         <td class="px-4 py-3">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium
-                                @if($risk->status === 'open') bg-blue-500/20 text-blue-400
-                                @elseif($risk->status === 'mitigated') bg-emerald-500/20 text-emerald-400
-                                @elseif($risk->status === 'closed') bg-gray-500/20 text-gray-400
-                                @else bg-muted/50 text-muted-foreground @endif">
+                            @php
+                                $statusClasses = [
+                                    'open' => 'bg-blue-500/20 text-blue-400',
+                                    'mitigating' => 'bg-amber-500/20 text-amber-400',
+                                    'closed' => 'bg-gray-500/20 text-gray-400',
+                                ];
+                            @endphp
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium {{ $statusClasses[$risk->status] ?? 'bg-muted/50 text-muted-foreground' }}">
                                 {{ ucfirst($risk->status) }}
                             </span>
                         </td>
 
+                        {{-- Due Date --}}
+                        <td class="px-4 py-3 text-muted-foreground">
+                            {{ $risk->treatment_due_at?->format('Y-m-d') ?? '—' }}
+                        </td>
+
                         {{-- Created Date --}}
                         <td class="px-4 py-3 text-muted-foreground">
-                            {{ $risk->created_at ? $risk->created_at->format('Y-m-d') : '—' }}
+                            {{ $risk->created_at?->format('Y-m-d') ?? '—' }}
                         </td>
 
                         {{-- Actions --}}

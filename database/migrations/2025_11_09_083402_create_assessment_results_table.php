@@ -12,13 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('assessment_results', function (Blueprint $table) {
-             $table->id();
-    $table->foreignId('assessment_id')->constrained('assessments')->onDelete('cascade');
-    $table->foreignId('compliance_control_id')->constrained('compliance_controls')->onDelete('cascade');
-    $table->enum('result', ['Compliant', 'Non-Compliant', 'Partial'])->default('Partial');
-    $table->text('comments')->nullable();
-    $table->softDeletes();
-    $table->timestamps();
+            $table->id();
+            $table->foreignId('assessment_id')->constrained('assessments')->cascadeOnDelete();
+            $table->foreignId('requirement_id')->constrained('compliance_requirements')->cascadeOnDelete();
+            $table->enum('result', ['compliant', 'non_compliant', 'partial'])->default('partial');
+            $table->text('comments')->nullable();
+            $table->softDeletes();
+            $table->timestamps();
+
+            $table->unique(['assessment_id', 'requirement_id']);
         });
     }
 
@@ -27,6 +29,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('assesment_results');
+        Schema::dropIfExists('assessment_results');
     }
 };

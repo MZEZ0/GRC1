@@ -28,6 +28,7 @@
             <option value="">All Categories</option>
             <option value="Operational">Operational</option>
             <option value="Financial">Financial</option>
+            <option value="IT">IT</option>
             <option value="Strategic">Strategic</option>
             <option value="Compliance">Compliance</option>
         </select>
@@ -36,9 +37,10 @@
         <select id="filter-severity"
                 class="border border-border bg-input text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50">
             <option value="">All Severities</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
         </select>
 
         {{-- Filter by status --}}
@@ -46,7 +48,7 @@
                 class="border border-border bg-input text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50">
             <option value="">All Statuses</option>
             <option value="open">Open</option>
-            <option value="mitigated">Mitigated</option>
+            <option value="mitigating">Mitigating</option>
             <option value="closed">Closed</option>
         </select>
     </div>

@@ -5,10 +5,10 @@
             <thead class="bg-muted/40 border-b border-border/60 text-foreground uppercase text-xs font-semibold tracking-wider">
                 <tr>
                     <th scope="col" class="px-4 py-3">Control Title</th>
-                    <th scope="col" class="px-4 py-3">Type</th>
-                    <th scope="col" class="px-4 py-3">Related Risk</th>
+                    <th scope="col" class="px-4 py-3">Linked Policy</th>
+                    <th scope="col" class="px-4 py-3">Risks</th>
+                    <th scope="col" class="px-4 py-3">Requirements</th>
                     <th scope="col" class="px-4 py-3">Status</th>
-                    <th scope="col" class="px-4 py-3">Last Updated</th>
                     <th scope="col" class="px-4 py-3 text-right">Actions</th>
                 </tr>
             </thead>
@@ -21,37 +21,27 @@
                             {{ $control->title }}
                         </td>
 
-                        {{-- Type --}}
-                        <td class="px-4 py-3 text-muted-foreground">
-                            {{ $control->type ?? '—' }}
-                        </td>
+                        {{-- Policy --}}
+                        <td class="px-4 py-3 text-muted-foreground">{{ $control->policy?->title ?? '—' }}</td>
 
-                        {{-- Related Risk --}}
-                        <td class="px-4 py-3 text-muted-foreground">
-                            @if($control->risk)
-                                <a href="{{ route('admin.risks.show', $control->risk_id) }}"
-                                   class="text-accent hover:underline">
-                                   {{ $control->risk->title }}
-                                </a>
-                            @else
-                                <span class="text-muted-foreground">—</span>
-                            @endif
-                        </td>
+                        {{-- Risks --}}
+                        <td class="px-4 py-3 text-muted-foreground">{{ $control->risks->count() }}</td>
+
+                        {{-- Requirements --}}
+                        <td class="px-4 py-3 text-muted-foreground">{{ $control->requirements->count() }}</td>
 
                         {{-- Status --}}
                         <td class="px-4 py-3">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium
-                                @if($control->status === 'active') bg-emerald-500/20 text-emerald-400
-                                @elseif($control->status === 'inactive') bg-gray-500/20 text-gray-400
-                                @elseif($control->status === 'under_review') bg-yellow-500/20 text-yellow-400
-                                @else bg-muted/50 text-muted-foreground @endif">
-                                {{ ucfirst(str_replace('_', ' ', $control->status)) }}
+                            @php
+                                $statusStyles = [
+                                    'implemented' => 'bg-emerald-500/20 text-emerald-500',
+                                    'under_review' => 'bg-amber-500/20 text-amber-500',
+                                    'inactive' => 'bg-gray-500/20 text-gray-400',
+                                ];
+                            @endphp
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium {{ $statusStyles[$control->status] ?? 'bg-muted/50 text-muted-foreground' }}">
+                                {{ ucwords(str_replace('_', ' ', $control->status)) }}
                             </span>
-                        </td>
-
-                        {{-- Updated --}}
-                        <td class="px-4 py-3 text-muted-foreground">
-                            {{ $control->updated_at ? $control->updated_at->format('Y-m-d') : '—' }}
                         </td>
 
                         {{-- Actions --}}

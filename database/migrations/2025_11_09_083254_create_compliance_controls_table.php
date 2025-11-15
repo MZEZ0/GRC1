@@ -11,12 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('compliance_controls', function (Blueprint $table) {
-             $table->id();
-    $table->string('name')->unique(); // e.g. ISO 27001
-    $table->text('description')->nullable();
-    $table->softDeletes();
-    $table->timestamps();
+        Schema::create('compliance_requirement_control', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('requirement_id')->constrained('compliance_requirements')->cascadeOnDelete();
+            $table->foreignId('control_id')->constrained('controls')->cascadeOnDelete();
+            $table->enum('coverage', ['not_started', 'in_progress', 'implemented'])->default('not_started');
+            $table->text('notes')->nullable();
+            $table->timestamps();
+
+            $table->unique(['requirement_id', 'control_id']);
         });
     }
 
@@ -25,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('compliance_controls');
+        Schema::dropIfExists('compliance_requirement_control');
     }
 };

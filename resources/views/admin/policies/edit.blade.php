@@ -15,7 +15,7 @@
     </div>
 
     {{-- ===== Form ===== --}}
-    <form method="POST" action="{{ route('admin.policies.update', $policy) }}" class="space-y-5" data-aos="fade-up" data-aos-delay="100">
+    <form method="POST" action="{{ route('admin.policies.update', $policy) }}" enctype="multipart/form-data" class="space-y-5" data-aos="fade-up" data-aos-delay="100">
         @csrf
         @method('PUT')
 
@@ -40,7 +40,6 @@
         <div data-aos="fade-up" data-aos-delay="200">
             <label for="category" class="block text-sm font-medium text-foreground mb-1">Category</label>
             <input type="text" id="category" name="category" value="{{ old('category', $policy->category) }}"
-                   required
                    class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
             @error('category') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
         </div>
@@ -50,15 +49,38 @@
             <label for="status" class="block text-sm font-medium text-foreground mb-1">Status</label>
             <select id="status" name="status"
                     class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                <option value="draft" {{ old('status', $policy->status) == 'draft' ? 'selected' : '' }}>Draft</option>
-                <option value="active" {{ old('status', $policy->status) == 'active' ? 'selected' : '' }}>Active</option>
-                <option value="archived" {{ old('status', $policy->status) == 'archived' ? 'selected' : '' }}>Archived</option>
+                @foreach(['draft' => 'Draft', 'under_review' => 'Under Review', 'approved' => 'Approved', 'published' => 'Published'] as $value => $label)
+                    <option value="{{ $value }}" {{ old('status', $policy->status) === $value ? 'selected' : '' }}>
+                        {{ $label }}
+                    </option>
+                @endforeach
             </select>
             @error('status') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
         </div>
 
+        {{-- Review Date --}}
+        <div data-aos="fade-up" data-aos-delay="275">
+            <label for="review_date" class="block text-sm font-medium text-foreground mb-1">Next Review Date</label>
+            <input type="date" id="review_date" name="review_date" value="{{ old('review_date', optional($policy->review_date)->format('Y-m-d')) }}"
+                   class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
+            @error('review_date') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
+        </div>
+
+        {{-- Document Upload --}}
+        <div data-aos="fade-up" data-aos-delay="300" class="space-y-2">
+            <label for="document" class="block text-sm font-medium text-foreground">Replace Document</label>
+            <input type="file" id="document" name="document"
+                   accept=".pdf,.doc,.docx,.xls,.xlsx"
+                   class="w-full bg-input border border-dashed border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
+            <p class="text-xs text-muted-foreground">Leave blank to keep the existing document.</p>
+            @if($policy->document_path)
+                <p class="text-xs text-muted-foreground">Current file: <span class="font-medium">{{ basename($policy->document_path) }}</span></p>
+            @endif
+            @error('document') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
+        </div>
+
         {{-- Submit --}}
-        <div class="pt-4" data-aos="fade-up" data-aos-delay="300">
+        <div class="pt-4" data-aos="fade-up" data-aos-delay="350">
             <button type="submit"
                 class="bg-foreground text-background px-6 py-2.5 rounded-md font-medium hover:opacity-90 transition">
                 Update Policy

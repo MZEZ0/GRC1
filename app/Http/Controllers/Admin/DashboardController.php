@@ -2,54 +2,69 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\CyberRisk;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\DB;
+use App\Models\Assessments;
+use App\Models\ComplianceRequirement;
+use App\Models\Controls;
+use App\Models\Risks;
 
 class DashboardController extends Controller
 {
-       public function index()
-{
-    // === Fetch Cyber Risks for Scatter Plot ===
-    $heatmap = CyberRisk::select('impact', 'likelihood', 'title', 'code', 'residual_level')
-        ->get()
-        ->map(fn($r) => [
-            'x' => (int)$r->impact,
-            'y' => (int)$r->likelihood,
-            'label' => "{$r->code} - {$r->title}",
-            'residual_level' => $r->residual_level,
-        ]);
+    public function index()
+    {
+        $riskHeatmap = Risks::select('impact', 'likelihood', 'title', 'risk_code', 'severity')
+            ->get()
+            ->map(fn ($risk) => [
+                'x' => $risk->impact,
+                'y' => $risk->likelihood,
+                'label' => "{$risk->risk_code} — {$risk->title}",
+                'severity' => $risk->severity,
+            ]);
 
+        $assessmentTrend = Assessments::selectRaw('DATE_FORMAT(assessment_date, "%b %Y") as month, AVG(score) as avg_score')
+            ->whereNotNull('assessment_date')
+            ->groupBy('month')
+            ->orderByRaw('MIN(assessment_date) asc')
+            ->limit(6)
+            ->get();
 
-        // === 2️⃣ Compliance trend dummy (replace later if you have audits table) ===
-        $trend = collect([
-            ['month' => 'Jan', 'avg_score' => 70],
-            ['month' => 'Feb', 'avg_score' => 75],
-            ['month' => 'Mar', 'avg_score' => 80],
-            ['month' => 'Apr', 'avg_score' => 82],
-            ['month' => 'May', 'avg_score' => 85],
-        ]);
+        $riskStatus = Risks::selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
-        // === 3️⃣ Assessment status dummy ===
-        $status = [
-            'Open' => 8,
-            'In Progress' => 4,
-            'Mitigated' => 6,
-            'Closed' => 2,
-        ];
-
-        // === 4️⃣ KPIs ===
         $metrics = [
-            'activeRisks' => CyberRisk::count(),
-            'openAssessments' => 10, // placeholder
-            'controlsCoverage' => 76, // placeholder %
-            'complianceScore' => 84.3, // placeholder %
+            'activeRisks' => Risks::where('status', '!=', 'closed')->count(),
+            'openAssessments' => Assessments::where('status', '!=', 'Closed')->count(),
+            'controlsImplemented' => Controls::where('status', 'implemented')->count(),
+            'complianceCoverage' => $this->calculateComplianceCoverage(),
         ];
 
-        // === 5️⃣ Activity logs optional ===
-        $activity = collect([]);
+        $recentAssessments = Assessments::with('framework')
+            ->latest('assessment_date')
+            ->take(5)
+            ->get();
 
-        return view('admin.dashboard', compact('heatmap', 'trend', 'status', 'metrics', 'activity'));
+        return view('admin.dashboard', [
+            'heatmap' => $riskHeatmap,
+            'trend' => $assessmentTrend,
+            'status' => $riskStatus,
+            'metrics' => $metrics,
+            'recentAssessments' => $recentAssessments,
+        ]);
+    }
+
+    protected function calculateComplianceCoverage(): float
+    {
+        $totalRequirements = ComplianceRequirement::count();
+
+        if ($totalRequirements === 0) {
+            return 0.0;
+        }
+
+        $covered = ComplianceRequirement::whereHas('controls', function ($query) {
+            $query->wherePivot('coverage', 'implemented');
+        })->count();
+
+        return round(($covered / $totalRequirements) * 100, 1);
     }
 }

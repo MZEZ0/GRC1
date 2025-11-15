@@ -12,17 +12,24 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('risks', function (Blueprint $table) {
-              $table->id();
-    $table->string('risk_code')->unique(); // e.g. RSK-001
-    $table->string('title');
-    $table->text('description')->nullable();
-    $table->enum('category', ['Operational', 'Financial', 'IT', 'Strategic', 'Compliance'])->default('Operational');
-    $table->unsignedTinyInteger('likelihood')->default(1);
-    $table->unsignedTinyInteger('impact')->default(1);
-    $table->foreignId('owner_id')->nullable()->constrained('users')->onDelete('set null');
-    $table->enum('status', ['Open', 'Mitigating', 'Closed'])->default('Open');
-    $table->softDeletes();
-    $table->timestamps();
+            $table->id();
+            $table->string('risk_code')->unique();
+            $table->string('title');
+            $table->text('description')->nullable();
+            $table->enum('category', ['Operational', 'Financial', 'IT', 'Strategic', 'Compliance'])->default('Operational');
+            $table->unsignedTinyInteger('likelihood');
+            $table->unsignedTinyInteger('impact');
+            $table->unsignedSmallInteger('risk_score');
+            $table->enum('severity', ['low', 'medium', 'high', 'critical'])->default('low');
+            $table->text('mitigation_plan')->nullable();
+            $table->foreignId('owner_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->enum('status', ['open', 'mitigating', 'closed'])->default('open');
+            $table->date('treatment_due_at')->nullable();
+            $table->timestamp('closed_at')->nullable();
+            $table->softDeletes();
+            $table->timestamps();
+
+            $table->index(['status', 'severity']);
         });
     }
 

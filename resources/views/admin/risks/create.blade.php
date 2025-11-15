@@ -8,7 +8,7 @@
     <div class="flex items-center justify-between" data-aos="fade-up">
         <div>
             <h1 class="text-2xl font-bold text-foreground">Create New Risk</h1>
-            <p class="text-sm text-muted-foreground">Define a new organizational risk and categorize it by severity and type.</p>
+            <p class="text-sm text-muted-foreground">Define a new organizational risk including likelihood, impact, and mitigation plan.</p>
         </div>
         <a href="{{ route('admin.risks.index') }}"
            class="px-4 py-2 bg-muted text-foreground rounded-md hover:opacity-80 transition">
@@ -52,53 +52,88 @@
         {{-- Category --}}
         <div>
             <label for="category" class="block text-sm font-medium text-foreground mb-1">
-                Category
+                Category <span class="text-destructive">*</span>
             </label>
-            <select id="category" name="category"
+            <select id="category" name="category" required
                     class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
                 <option value="">Select category</option>
-                <option value="Operational" {{ old('category') === 'Operational' ? 'selected' : '' }}>Operational</option>
-                <option value="Financial" {{ old('category') === 'Financial' ? 'selected' : '' }}>Financial</option>
-                <option value="Strategic" {{ old('category') === 'Strategic' ? 'selected' : '' }}>Strategic</option>
-                <option value="Compliance" {{ old('category') === 'Compliance' ? 'selected' : '' }}>Compliance</option>
+                @foreach (['Operational', 'Financial', 'IT', 'Strategic', 'Compliance'] as $option)
+                    <option value="{{ $option }}" {{ old('category') === $option ? 'selected' : '' }}>
+                        {{ $option }}
+                    </option>
+                @endforeach
             </select>
             @error('category')
                 <p class="text-destructive text-xs mt-1">{{ $message }}</p>
             @enderror
         </div>
 
-        {{-- Severity --}}
+        {{-- Likelihood & Impact --}}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="likelihood" class="block text-sm font-medium text-foreground mb-1">
+                    Likelihood (1-5) <span class="text-destructive">*</span>
+                </label>
+                <input type="number" min="1" max="5" id="likelihood" name="likelihood" required
+                       value="{{ old('likelihood', 3) }}"
+                       class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
+                @error('likelihood')
+                    <p class="text-destructive text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+            <div>
+                <label for="impact" class="block text-sm font-medium text-foreground mb-1">
+                    Impact (1-5) <span class="text-destructive">*</span>
+                </label>
+                <input type="number" min="1" max="5" id="impact" name="impact" required
+                       value="{{ old('impact', 3) }}"
+                       class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
+                @error('impact')
+                    <p class="text-destructive text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+        </div>
+
+        {{-- Mitigation Plan --}}
         <div>
-            <label for="severity" class="block text-sm font-medium text-foreground mb-1">
-                Severity <span class="text-destructive">*</span>
+            <label for="mitigation_plan" class="block text-sm font-medium text-foreground mb-1">
+                Mitigation Plan
             </label>
-            <select id="severity" name="severity" required
-                    class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                <option value="">Select severity</option>
-                <option value="High" {{ old('severity') === 'High' ? 'selected' : '' }}>High</option>
-                <option value="Medium" {{ old('severity') === 'Medium' ? 'selected' : '' }}>Medium</option>
-                <option value="Low" {{ old('severity') === 'Low' ? 'selected' : '' }}>Low</option>
-            </select>
-            @error('severity')
+            <textarea id="mitigation_plan" name="mitigation_plan" rows="3"
+                      placeholder="Outline mitigation actions..."
+                      class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">{{ old('mitigation_plan') }}</textarea>
+            @error('mitigation_plan')
                 <p class="text-destructive text-xs mt-1">{{ $message }}</p>
             @enderror
         </div>
 
-        {{-- Status --}}
-        <div>
-            <label for="status" class="block text-sm font-medium text-foreground mb-1">
-                Status <span class="text-destructive">*</span>
-            </label>
-            <select id="status" name="status" required
-                    class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                <option value="">Select status</option>
-                <option value="open" {{ old('status') === 'open' ? 'selected' : '' }}>Open</option>
-                <option value="mitigated" {{ old('status') === 'mitigated' ? 'selected' : '' }}>Mitigated</option>
-                <option value="closed" {{ old('status') === 'closed' ? 'selected' : '' }}>Closed</option>
-            </select>
-            @error('status')
-                <p class="text-destructive text-xs mt-1">{{ $message }}</p>
-            @enderror
+        {{-- Status & Due Date --}}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="status" class="block text-sm font-medium text-foreground mb-1">
+                    Status <span class="text-destructive">*</span>
+                </label>
+                <select id="status" name="status" required
+                        class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
+                    <option value="open" {{ old('status') === 'open' ? 'selected' : '' }}>Open</option>
+                    <option value="mitigating" {{ old('status') === 'mitigating' ? 'selected' : '' }}>Mitigating</option>
+                    <option value="closed" {{ old('status') === 'closed' ? 'selected' : '' }}>Closed</option>
+                </select>
+                @error('status')
+                    <p class="text-destructive text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+            <div>
+                <label for="treatment_due_at" class="block text-sm font-medium text-foreground mb-1">
+                    Treatment Due Date
+                </label>
+                <input type="date" id="treatment_due_at" name="treatment_due_at"
+                       value="{{ old('treatment_due_at') }}"
+                       class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
+                @error('treatment_due_at')
+                    <p class="text-destructive text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
         </div>
 
         {{-- Submit Button --}}

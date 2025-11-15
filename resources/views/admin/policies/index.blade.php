@@ -25,8 +25,9 @@
                 class="border border-border bg-input text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50">
             <option value="">All Statuses</option>
             <option value="draft">Draft</option>
-            <option value="active">Active</option>
-            <option value="archived">Archived</option>
+            <option value="under_review">Under Review</option>
+            <option value="approved">Approved</option>
+            <option value="published">Published</option>
         </select>
     </div>
 

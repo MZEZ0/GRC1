@@ -3,29 +3,36 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ComplianceRequirement;
 use App\Models\ComplianceFrameworks;
+use App\Models\ComplianceRequirement;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Spatie\QueryBuilder\QueryBuilder;
 use Spatie\QueryBuilder\AllowedFilter;
-use Illuminate\Support\Facades\View;
+use Spatie\QueryBuilder\QueryBuilder;
+
 class ComplianceRequirementController extends Controller
 {
+    public function __construct(private readonly AuditLogger $auditLogger)
+    {
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        // ✅ Filter + Sort + Paginate using Spatie QueryBuilder
-        $requirements = QueryBuilder::for(ComplianceRequirement::class)
-            ->allowedFilters(['title', 'category', 'status'])
-            ->allowedSorts(['title', 'created_at', 'status'])
-            ->with('framework:id,name')
-            ->paginate(10)
+        $requirements = QueryBuilder::for(ComplianceRequirement::query()->with('framework'))
+            ->allowedFilters([
+                AllowedFilter::partial('title'),
+                AllowedFilter::exact('category'),
+                AllowedFilter::exact('status'),
+            ])
+            ->allowedSorts(['title', 'priority', 'status', 'created_at'])
+            ->defaultSort('title')
+            ->paginate(12)
             ->appends($request->query());
 
-        // Return the index view with paginated data
         return view('admin.requirements.index', compact('requirements'));
     }
 
@@ -34,7 +41,7 @@ class ComplianceRequirementController extends Controller
      */
     public function create()
     {
-        $frameworks = ComplianceFrameworks::select('id')->get();
+        $frameworks = ComplianceFrameworks::select('id', 'name')->orderBy('name')->get();
 
         return view('admin.requirements.create', compact('frameworks'));
     }
@@ -55,35 +62,42 @@ class ComplianceRequirementController extends Controller
             'guidance'       => ['nullable', 'string'],
         ]);
 
-        ComplianceRequirement::create($validated);
+        $requirement = ComplianceRequirement::create($validated);
 
-        return redirect()
-            ->route('admin.requirements.index')
+        $this->auditLogger->log('created', 'Compliance Requirements', [
+            'requirement_id' => $requirement->id,
+            'framework_id' => $requirement->framework_id,
+            'status' => $requirement->status,
+        ]);
+
+        return redirect()->route('admin.requirements.show', $requirement)
             ->with('success', 'Compliance requirement created successfully.');
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(ComplianceRequirement $complianceRequirement)
+    public function show(ComplianceRequirement $requirement)
     {
-        return view('admin.requirements.show', compact('complianceRequirement'));
+        $requirement->load(['framework', 'controls', 'assessmentResults']);
+
+        return view('admin.requirements.show', compact('requirement'));
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(ComplianceRequirement $complianceRequirement)
+    public function edit(ComplianceRequirement $requirement)
     {
-        $frameworks = ComplianceFramework::select('id', 'name')->get();
+        $frameworks = ComplianceFrameworks::select('id', 'name')->orderBy('name')->get();
 
-        return view('admin.requirements.edit', compact('complianceRequirement', 'frameworks'));
+        return view('admin.requirements.edit', compact('requirement', 'frameworks'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, ComplianceRequirement $complianceRequirement)
+    public function update(Request $request, ComplianceRequirement $requirement)
     {
         $validated = $request->validate([
             'framework_id'   => ['required', 'exists:compliance_frameworks,id'],
@@ -96,22 +110,31 @@ class ComplianceRequirementController extends Controller
             'guidance'       => ['nullable', 'string'],
         ]);
 
-        $complianceRequirement->update($validated);
+        $requirement->update($validated);
 
-        return redirect()
-            ->route('admin.requirements.index')
+        $this->auditLogger->log('updated', 'Compliance Requirements', [
+            'requirement_id' => $requirement->id,
+            'framework_id' => $requirement->framework_id,
+            'status' => $requirement->status,
+        ]);
+
+        return redirect()->route('admin.requirements.show', $requirement)
             ->with('success', 'Compliance requirement updated successfully.');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(ComplianceRequirement $complianceRequirement)
+    public function destroy(ComplianceRequirement $requirement)
     {
-        $complianceRequirement->delete();
+        $requirement->delete();
 
-        return redirect()
-            ->route('admin.requirements.index')
+        $this->auditLogger->log('deleted', 'Compliance Requirements', [
+            'requirement_id' => $requirement->id,
+            'framework_id' => $requirement->framework_id,
+        ]);
+
+        return redirect()->route('admin.requirements.index')
             ->with('success', 'Compliance requirement deleted successfully.');
     }
 }

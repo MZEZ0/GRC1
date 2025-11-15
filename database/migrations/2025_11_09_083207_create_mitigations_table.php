@@ -12,15 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('mitigations', function (Blueprint $table) {
-           $table->id();
-    $table->foreignId('risk_id')->constrained('risks')->onDelete('cascade');
-    $table->string('action');
-    $table->foreignId('assigned_to')->nullable()->constrained('users')->onDelete('set null');
-    $table->date('due_date')->nullable();
-    $table->enum('status', ['Pending', 'In Progress', 'Completed'])->default('Pending');
-    $table->text('comments')->nullable();
-    $table->softDeletes();
-    $table->timestamps();
+            $table->id();
+            $table->foreignId('risk_id')->constrained('risks')->cascadeOnDelete();
+            $table->string('title');
+            $table->text('description')->nullable();
+            $table->foreignId('owner_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->date('due_date')->nullable();
+            $table->enum('status', ['planned', 'in_progress', 'completed'])->default('planned');
+            $table->timestamps();
         });
     }
 

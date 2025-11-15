@@ -9,7 +9,7 @@
         <div>
             <h1 class="text-2xl font-bold text-foreground">Create New Control</h1>
             <p class="text-sm text-muted-foreground">
-                Define a new control measure linked to your organization’s risks and compliance frameworks.
+                Define a new control measure linked to organizational risks and compliance requirements.
             </p>
         </div>
         <a href="{{ route('admin.controls.index') }}"
@@ -44,30 +44,46 @@
                       class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">{{ old('description') }}</textarea>
         </div>
 
-        {{-- Type --}}
+        {{-- Linked Policy --}}
         <div>
-            <label for="type" class="block text-sm font-medium text-foreground mb-1">Control Type <span class="text-destructive">*</span></label>
-            <select id="type" name="type" required
+            <label for="policy_id" class="block text-sm font-medium text-foreground mb-1">Linked Policy</label>
+            <select id="policy_id" name="policy_id"
                     class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                <option value="">Select type</option>
-                <option value="Preventive" {{ old('type') === 'Preventive' ? 'selected' : '' }}>Preventive</option>
-                <option value="Detective" {{ old('type') === 'Detective' ? 'selected' : '' }}>Detective</option>
-                <option value="Corrective" {{ old('type') === 'Corrective' ? 'selected' : '' }}>Corrective</option>
+                <option value="">None</option>
+                @foreach($policies as $policy)
+                    <option value="{{ $policy->id }}" {{ old('policy_id') == $policy->id ? 'selected' : '' }}>
+                        {{ $policy->title }}
+                    </option>
+                @endforeach
             </select>
         </div>
 
-        {{-- Related Risk --}}
+        {{-- Related Risks --}}
         <div>
-            <label for="risk_id" class="block text-sm font-medium text-foreground mb-1">Related Risk</label>
-            <select id="risk_id" name="risk_id"
+            <label for="risk_ids" class="block text-sm font-medium text-foreground mb-1">Related Risks</label>
+            <select id="risk_ids" name="risk_ids[]" multiple
                     class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                <option value="">Select related risk (optional)</option>
                 @foreach($risks as $risk)
-                    <option value="{{ $risk->id }}" {{ old('risk_id') == $risk->id ? 'selected' : '' }}>
+                    <option value="{{ $risk->id }}" {{ collect(old('risk_ids', []))->contains($risk->id) ? 'selected' : '' }}>
                         {{ $risk->title }}
                     </option>
                 @endforeach
             </select>
+            <p class="text-xs text-muted-foreground mt-1">Hold Ctrl / Cmd to select multiple risks.</p>
+        </div>
+
+        {{-- Compliance Requirements --}}
+        <div>
+            <label for="requirement_ids" class="block text-sm font-medium text-foreground mb-1">Mapped Requirements</label>
+            <select id="requirement_ids" name="requirement_ids[]" multiple
+                    class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
+                @foreach($requirements as $requirement)
+                    <option value="{{ $requirement->id }}" {{ collect(old('requirement_ids', []))->contains($requirement->id) ? 'selected' : '' }}>
+                        {{ $requirement->title }}
+                    </option>
+                @endforeach
+            </select>
+            <p class="text-xs text-muted-foreground mt-1">Select the compliance requirements this control satisfies.</p>
         </div>
 
         {{-- Status --}}
@@ -75,9 +91,9 @@
             <label for="status" class="block text-sm font-medium text-foreground mb-1">Status</label>
             <select id="status" name="status"
                     class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                <option value="active" {{ old('status') === 'active' ? 'selected' : '' }}>Active</option>
-                <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                <option value="implemented" {{ old('status') === 'implemented' ? 'selected' : '' }}>Implemented</option>
                 <option value="under_review" {{ old('status') === 'under_review' ? 'selected' : '' }}>Under Review</option>
+                <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
             </select>
         </div>
 

@@ -8,7 +8,7 @@
     <div class="flex items-center justify-between" data-aos="fade-up">
         <div>
             <h1 class="text-2xl font-bold text-foreground">Edit Control</h1>
-            <p class="text-sm text-muted-foreground">Modify details of this control and its linkage to a risk.</p>
+            <p class="text-sm text-muted-foreground">Modify the control details and its mapped requirements.</p>
         </div>
         <a href="{{ route('admin.controls.index') }}"
            class="px-4 py-2 bg-muted text-foreground rounded-md hover:opacity-80 transition">
@@ -38,28 +38,41 @@
                       class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">{{ old('description', $control->description) }}</textarea>
         </div>
 
-        {{-- Type --}}
+        {{-- Linked Policy --}}
         <div>
-            <label for="type" class="block text-sm font-medium text-foreground mb-1">Control Type</label>
-            <select id="type" name="type" required
+            <label for="policy_id" class="block text-sm font-medium text-foreground mb-1">Linked Policy</label>
+            <select id="policy_id" name="policy_id"
                     class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                @foreach (['Preventive', 'Detective', 'Corrective'] as $type)
-                    <option value="{{ $type }}" {{ old('type', $control->type) === $type ? 'selected' : '' }}>
-                        {{ $type }}
+                <option value="">None</option>
+                @foreach($policies as $policy)
+                    <option value="{{ $policy->id }}" {{ old('policy_id', $control->policy_id) == $policy->id ? 'selected' : '' }}>
+                        {{ $policy->title }}
                     </option>
                 @endforeach
             </select>
         </div>
 
-        {{-- Related Risk --}}
+        {{-- Related Risks --}}
         <div>
-            <label for="risk_id" class="block text-sm font-medium text-foreground mb-1">Related Risk</label>
-            <select id="risk_id" name="risk_id"
+            <label for="risk_ids" class="block text-sm font-medium text-foreground mb-1">Related Risks</label>
+            <select id="risk_ids" name="risk_ids[]" multiple
                     class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                <option value="">None</option>
                 @foreach($risks as $risk)
-                    <option value="{{ $risk->id }}" {{ old('risk_id', $control->risk_id) == $risk->id ? 'selected' : '' }}>
+                    <option value="{{ $risk->id }}" {{ collect(old('risk_ids', $control->risks->pluck('id')->all()))->contains($risk->id) ? 'selected' : '' }}>
                         {{ $risk->title }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        {{-- Compliance Requirements --}}
+        <div>
+            <label for="requirement_ids" class="block text-sm font-medium text-foreground mb-1">Mapped Requirements</label>
+            <select id="requirement_ids" name="requirement_ids[]" multiple
+                    class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
+                @foreach($requirements as $requirement)
+                    <option value="{{ $requirement->id }}" {{ collect(old('requirement_ids', $control->requirements->pluck('id')->all()))->contains($requirement->id) ? 'selected' : '' }}>
+                        {{ $requirement->title }}
                     </option>
                 @endforeach
             </select>
@@ -70,9 +83,9 @@
             <label for="status" class="block text-sm font-medium text-foreground mb-1">Status</label>
             <select id="status" name="status"
                     class="w-full bg-input border border-border text-foreground rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-ring/50 focus:border-ring/50 transition">
-                @foreach (['active', 'inactive', 'under_review'] as $status)
-                    <option value="{{ $status }}" {{ old('status', $control->status) === $status ? 'selected' : '' }}>
-                        {{ ucfirst(str_replace('_', ' ', $status)) }}
+                @foreach(['implemented' => 'Implemented', 'under_review' => 'Under Review', 'inactive' => 'Inactive'] as $value => $label)
+                    <option value="{{ $value }}" {{ old('status', $control->status) === $value ? 'selected' : '' }}>
+                        {{ $label }}
                     </option>
                 @endforeach
             </select>
